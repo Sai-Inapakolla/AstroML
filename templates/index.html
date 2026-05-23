@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AstroML - Stellar Telemetry & Distance Classifier</title>
+    <!-- Modern Space Typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Live Starfield Background -->
+    <canvas id="starfield"></canvas>
+    <div class="nebula-overlay"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <span class="symbol">🔭</span>
+                <h1>Astro<span>ML</span></h1>
+            </div>
+            <p class="subtitle">Photometric Telemetry Classifier & Deep Cosmic Distance Estimator</p>
+        </header>
+
+        <!-- Presets Row -->
+        <div class="presets-section">
+            <span class="preset-label">Load Celestial Presets:</span>
+            <div class="presets-container">
+                <button class="preset-btn galaxy-preset" onclick="fillPreset('galaxy')">
+                    <span class="preset-icon">🌀</span> Galaxy Sample
+                </button>
+                <button class="preset-btn star-preset" onclick="fillPreset('star')">
+                    <span class="preset-icon">⭐</span> Star Sample
+                </button>
+                <button class="preset-btn qso-preset" onclick="fillPreset('qso')">
+                    <span class="preset-icon">💥</span> Quasar (QSO) Sample
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Workspace Grid -->
+        <main class="workspace-grid">
+            
+            <!-- Left Side: Telemetry Entry Console -->
+            <section class="console-panel card">
+                <div class="card-header">
+                    <h2><span class="header-indicator"></span>Telemetry Console</h2>
+                    <p>Enter photometric survey parameters</p>
+                </div>
+                
+                <form id="telemetry-form" onsubmit="submitTelemetry(event)">
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="alpha">Right Ascension (alpha)</label>
+                            <input type="number" id="alpha" step="any" min="0" max="360" placeholder="e.g. 154.20" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="delta">Declination (delta)</label>
+                            <input type="number" id="delta" step="any" min="-90" max="90" placeholder="e.g. 38.90" required>
+                        </div>
+                    </div>
+
+                    <h3 class="section-title">Photometric Filter Bands (SDSS)</h3>
+                    
+                    <div class="filters-grid">
+                        <div class="input-group">
+                            <label for="u">Ultraviolet (u)</label>
+                            <input type="number" id="u" step="any" placeholder="e.g. 18.0" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="g">Green (g)</label>
+                            <input type="number" id="g" step="any" placeholder="e.g. 17.2" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="r">Red (r)</label>
+                            <input type="number" id="r" step="any" placeholder="e.g. 16.9" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="i">Near-IR (i)</label>
+                            <input type="number" id="i" step="any" placeholder="e.g. 16.7" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="z">Infrared (z)</label>
+                            <input type="number" id="z" step="any" placeholder="e.g. 16.6" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="submit-btn">
+                        <span class="btn-text">Analyze Telemetry</span>
+                        <div class="btn-glow"></div>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Right Side: Astrophysical Analysis & Dashboard -->
+            <section class="analysis-panel">
+                
+                <!-- Initial / Empty State -->
+                <div id="state-empty" class="card empty-card">
+                    <div class="empty-animation">
+                        <div class="orbiting-ring ring-1"></div>
+                        <div class="orbiting-ring ring-2"></div>
+                        <div class="orbiting-point"></div>
+                    </div>
+                    <h3>Spectral Scanner Idle</h3>
+                    <p>Load a celestial preset from the top or enter coordinate telemetry to begin deep space spectroscopic mapping.</p>
+                </div>
+
+                <!-- Live Calibration / Telemetry Scan State -->
+                <div id="state-loading" class="card loading-card hidden">
+                    <div class="radar-scan">
+                        <div class="radar-line"></div>
+                        <div class="telemetry-grid">
+                            <span>DEC: <span id="tele-val-dec">0.0</span></span>
+                            <span>RA: <span id="tele-val-ra">0.0</span></span>
+                            <span>REDSHIFT: z_calc</span>
+                        </div>
+                    </div>
+                    <div class="scanning-terminal">
+                        <div class="term-line">> Initializing spectroscopic filters...</div>
+                        <div class="term-line">> Calculating photometric flux ratios...</div>
+                        <div class="term-line">> Aligning 17 celestial feature indices...</div>
+                        <div class="term-line">> Executing XGB Primary Classifier inference...</div>
+                    </div>
+                    <div class="status-msg">Spectroscopic signature matching in progress...</div>
+                </div>
+
+                <!-- Prediction Results Dashboard -->
+                <div id="state-results" class="results-dashboard hidden">
+                    
+                    <!-- Top Class Badge and Confidence Gauge -->
+                    <div class="card result-primary-card">
+                        <div class="glow-container">
+                            <div class="neon-back-glow" id="result-back-glow"></div>
+                        </div>
+                        <div class="result-top-layout">
+                            <div class="class-badge-wrapper">
+                                <span class="card-tag">Identified Celestial Object</span>
+                                <h2 class="class-title" id="res-class">GALAXY</h2>
+                                <p class="model-meta" id="res-model">Model: XGB Primary Classifier</p>
+                            </div>
+                            <div class="confidence-gauge">
+                                <svg class="progress-ring" width="100" height="100">
+                                    <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.06)" stroke-width="8" fill="transparent" r="40" cx="50" cy="50"/>
+                                    <circle class="progress-ring__circle" id="res-ring" stroke="#00f3ff" stroke-width="8" fill="transparent" r="40" cx="50" cy="50"/>
+                                </svg>
+                                <div class="gauge-value">
+                                    <span class="pct" id="res-confidence">94.5%</span>
+                                    <span class="lbl">Match</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Grid (Redshift, Mpc, Lightyears) -->
+                    <div class="metrics-grid">
+                        <div class="card metric-card">
+                            <span class="m-label">Redshift Value (z)</span>
+                            <span class="m-value" id="res-redshift">0.0445</span>
+                            <p class="m-desc" id="res-redshift-desc">Cosmological expansion offset</p>
+                        </div>
+                        <div class="card metric-card">
+                            <span class="m-label">Distance (Mpc)</span>
+                            <span class="m-value" id="res-mpc">190.71</span>
+                            <p class="m-desc">Megaparsecs from Earth</p>
+                        </div>
+                        <div class="card metric-card">
+                            <span class="m-label">Distance (Light-Years)</span>
+                            <span class="m-value" id="res-lightyears">0.62B</span>
+                            <p class="m-desc">Billion light-years travelled</p>
+                        </div>
+                    </div>
+
+                    <!-- Cosmological Scale Indicator -->
+                    <div class="card scale-card">
+                        <div class="card-header">
+                            <h3><span class="header-indicator"></span>Cosmological Scale Visualizer</h3>
+                        </div>
+                        <div class="scale-visual-container">
+                            <div class="scale-ticks">
+                                <span class="tick" data-val="0">Earth</span>
+                                <span class="tick" data-val="1">Milky Way</span>
+                                <span class="tick" data-val="2">Andromeda</span>
+                                <span class="tick" data-val="3">Nearby Galaxies</span>
+                                <span class="tick" data-val="4">Deep Quasars</span>
+                                <span class="tick" data-val="5">Cosmic Horizon</span>
+                            </div>
+                            <div class="scale-bar">
+                                <div class="scale-fill" id="res-scale-fill"></div>
+                                <div class="scale-node" id="res-scale-node">
+                                    <div class="node-glow"></div>
+                                    <span class="node-label" id="res-scale-label">Your Object</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interpretation & Analysis Survey Report -->
+                    <div class="card interpretation-card">
+                        <div class="card-header">
+                            <h3><span class="header-indicator"></span>Astrophysical Analysis Report</h3>
+                        </div>
+                        <p class="interpretation-text" id="res-interpretation">
+                            A GALAXY is a massive system of stars, gas, dust, and dark matter located outside the Milky Way. Distances range from a few million to billions of light-years depending on its redshift.
+                        </p>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Main JavaScript Logic -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
